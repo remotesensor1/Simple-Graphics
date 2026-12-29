@@ -23,24 +23,60 @@ class rendered_object:
         #no render class to draw
 
 class rendered_line(rendered_object):
-    def __init__(self,pos=(0,0),pivot_pos=(0,0),angle=0,length=10):      
+    def __init__(self,pos=(0,0),pivot_pos=(0,0),angle=0,length=10,thickness=1,color="white"):      
         super().__init__(pos,pivot_pos,angle)
         self.length=length
+        self.thickness=thickness
+        self.color=color
+    def get_coords(self):
+        corrected_x=self.pivot_pos[0]*math.cos(math.radians(self.angle))-self.pivot_pos[1]*math.sin(math.radians(self.angle))
+        corrected_y=self.pivot_pos[0]*math.sin(math.radians(self.angle))+self.pivot_pos[1]*math.cos(math.radians(self.angle))
+        rendered_pos=(self.pos[0]-corrected_x,self.pos[1]-corrected_y)
+        final_pos=(rendered_pos[0]+math.cos(math.radians(self.angle))*self.length,rendered_pos[1]+math.sin(math.radians(self.angle))*self.length)
+        self.start=rendered_pos
+        self.finish=final_pos
     def draw(self,surface):
         corrected_x=self.pivot_pos[0]*math.cos(math.radians(self.angle))-self.pivot_pos[1]*math.sin(math.radians(self.angle))
         corrected_y=self.pivot_pos[0]*math.sin(math.radians(self.angle))+self.pivot_pos[1]*math.cos(math.radians(self.angle))
         rendered_pos=(self.pos[0]-corrected_x,self.pos[1]-corrected_y)
         final_pos=(rendered_pos[0]+math.cos(math.radians(self.angle))*self.length,rendered_pos[1]+math.sin(math.radians(self.angle))*self.length)
-        print(final_pos)
-        pygame.draw.line(surface,"white",(self.pos[0]-corrected_x,self.pos[1]-corrected_y),final_pos, 10)
+        pygame.draw.line(surface,self.color,(self.pos[0]-corrected_x,self.pos[1]-corrected_y),final_pos, self.thickness)
+        self.start=rendered_pos
+        self.finish=final_pos
+    def get_start(self):
+        self.get_coords()
+        return self.start
+    def get_finish(self):
+        self.get_coords()
+        return self.finish
 #test code below. Will delete after successful implementation    
+class rendered_rectangle(rendered_line):
+    #steals the rendered_line so it can draw a rectangle out of lines
+    #pygame does not support angled rectangles
+    def __init__(self,pos=(0,0),pivot_pos=(0,0),angle=0,length=10,height=10,thickness=1,color="white"):
+        super().__init__(pos,pivot_pos,angle,length,thickness,color)
+        self.height=height
 
+    def generate_lines(self):
+        #generates the lines that make up the rectangle
+        self.lines=[]
+        self.lines.append(rendered_line(self.pos,self.pivot_pos,self.angle,self.length,self.thickness,self.color))
+        self.lines.append(rendered_line(self.lines[0].get_finish(),(0,0),self.angle+90,self.height,self.thickness,self.color))
+        self.lines.append(rendered_line(self.lines[1].get_finish(),(0,0),self.angle+180,self.length,self.thickness,self.color))
+        self.lines.append(rendered_line(self.lines[2].get_finish(),(0,0),self.angle-90,self.height,self.thickness,self.color))
+    def draw(self,surface):
+        self.generate_lines()
+
+        for line in self.lines:
+            line.draw(surface)
 screen=init_renderer()
-line_1=rendered_line((100,100),(0,20),angle=90, length=100)
-main_renderer=renderer([line_1])
+line_1=rendered_line((100,100),(50,0),angle=90, length=100)
+rectangle_1=rendered_rectangle((200,200),(0,0),0,50,100,1,"white")
+main_renderer=renderer([line_1,rectangle_1])
 while True:
     main_renderer.render()
     line_1.angle+=1
+    rectangle_1.angle+=1
     screen.blit(main_renderer.surface,(0,0))
     for action in pygame.event.get():
         if action.type==pygame.QUIT:

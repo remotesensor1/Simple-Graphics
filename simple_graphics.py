@@ -76,21 +76,3 @@ class rendered_rectangle(rendered_object):
 
         for line in self.lines:
             line.draw(surface)
-screen=init_renderer()
-line_1=rendered_line((100,100),(50,0),angle=90, length=100)
-rectangle_1=rendered_rectangle((200,200),(0,25),0,100,50,1,"white")
-rectangle_2=rendered_rectangle((200,200),(0,25),0,100,50,1,"white")
-main_renderer=renderer([line_1,rectangle_1,rectangle_2])
-while True:
-    line_1.angle+=1
-    rectangle_1.angle+=1
-    rectangle_2.angle+=2
-    rectangle_2.pos=rectangle_1.get_location((100,0))
-    main_renderer.render()
-    screen.blit(main_renderer.surface,(0,0))
-    for action in pygame.event.get():
-        if action.type==pygame.QUIT:
-            pygame.quit()
-            exit()
-    pygame.time.delay(10)
-    pygame.display.flip()
